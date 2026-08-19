@@ -83,12 +83,6 @@ export const getAllPayments = async (req: Request, res: Response, next: NextFunc
         },
       };
     }
-    if (method) {
-      where.method = method as string;
-    }
-    if (status) {
-      where.status = status as string;
-    }
     if (startDate || endDate) {
       const createdAt: any = {};
       if (startDate) createdAt.gte = new Date(startDate as string)

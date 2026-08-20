@@ -1,98 +1,290 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from "react";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+const bgImages = [
+  require("../../assets/images/bg/manwashingacar.jpeg"),
+  require("../../assets/images/bg/manwashingcar2.jpeg"),
+  require("../../assets/images/bg/manwashingcar3.jpeg"),
+  require("../../assets/images/bg/manwashingcar4.jpeg"),
+  require("../../assets/images/bg/manwashingcar5.jpeg"),
+];
 
-export default function HomeScreen() {
+const cards = [
+  {
+    label: "Total Orders",
+    value: "0",
+    desc: "All time orders",
+    icon: "local-car-wash" as const,
+    bg: "bg-blue-600",
+  },
+  {
+    label: "Total Users",
+    value: "0",
+    desc: "Registered users",
+    icon: "people" as const,
+    bg: "bg-green-600",
+  },
+  {
+    label: "Pending",
+    value: "0",
+    desc: "Orders waiting to be processed",
+    icon: "access-time" as const,
+    bg: "bg-orange-500",
+  },
+  {
+    label: "Completed",
+    value: "0",
+    desc: "Orders completed successfully",
+    icon: "check-circle" as const,
+    bg: "bg-teal-500",
+  },
+];
+
+export default function Dashboard() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+
+  const [currentBg, setCurrentBg] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  const isMobile = width < 768;
+  const isTablet = width >= 768 && width < 1100;
+  const isDesktop = width >= 1100;
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentBg((prev) => (prev + 1) % bgImages.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
+    <ScrollView
+      className="flex-1 bg-slate-950"
+      contentContainerStyle={{
+        padding: isMobile ? 16 : 24,
+        paddingBottom: 40,
+      }}
+      showsVerticalScrollIndicator={false}
+    >
+      <View
+        className="relative overflow-hidden rounded-2xl"
+        style={{
+          height: isMobile ? 260 : 300,
+        }}
+      >
+        {bgImages.map((img, index) => (
+          <Image
+            key={index}
+            source={img}                  
+            resizeMode="cover"
+            className="absolute inset-0 h-full w-full"
+            style={{
+              opacity: index === currentBg ? 1 : 0,
+            }}
+          />
+        ))}
+        <LinearGradient
+          colors={["rgba(0,0,0,0.75)", "rgba(0,0,0,0.45)", "rgba(0,0,0,0.05)"]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+          }}
         />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <View className="flex-1 justify-center px-6">
+          <Text
+            className={`font-bold text-white ${
+              isMobile ? "text-3xl" : "text-4xl"
+            }`}
+          >
+            Dashboard
+          </Text>
+
+          <Text
+            className={`mt-2 max-w-2xl leading-6 text-gray-200 ${
+              isMobile ? "text-base" : "text-lg"
+            }`}
+          >
+            Welcome to your car wash command center. Monitor orders, payments,
+            and performance at a glance.
+          </Text>
+
+          <View className="mt-6 flex-row items-center gap-2">
+            {bgImages.map((_, index) => (
+              <Pressable
+                key={index}
+                onPress={() => setCurrentBg(index)}
+                className={`h-2 rounded-full ${
+                  index === currentBg ? "w-7 bg-white" : "w-2 bg-white/50"
+                }`}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+
+      <View className="mt-5 flex-row flex-wrap" style={{ gap: 16 }}>
+        {loading
+          ? cards.map((_, index) => (
+              <View
+                key={index}
+                className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5"
+                style={{ width: "47%" }}
+              >
+                <View className="mb-4 h-11 w-11 rounded-xl bg-slate-800" />
+                <View className="mb-2 h-4 w-24 rounded bg-slate-800" />
+                <View className="mb-2 h-8 w-16 rounded bg-slate-800" />
+                <View className="h-3 w-32 rounded bg-slate-800" />
+              </View>
+            ))
+          : cards.map((card, index) => (
+              <View
+                key={index}
+                className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5"
+                style={{ width: "47%" }}
+              >
+                <View className="mb-4 flex-row items-center gap-3">
+                  <View
+                    className={`h-11 w-11 items-center justify-center rounded-xl ${card.bg}`}
+                  >
+                    <MaterialIcons name={card.icon} size={24} color="#ffffff" />
+                  </View>
+                  <Text className="text-sm font-medium text-slate-400">
+                    {card.label}
+                  </Text>
+                </View>
+
+                <Text className="mb-1 text-3xl font-bold text-white">
+                  {card.value}
+                </Text>
+
+                <Text className="text-sm text-slate-500">{card.desc}</Text>
+              </View>
+            ))}
+      </View>
+
+      <View
+        className={`mt-5 ${isDesktop ? "flex-row" : "flex-col"}`}
+        style={{
+          gap: 16,
+        }}
+      >
+        <View
+          className="rounded-xl bg-slate-950 p-6"
+          style={{
+            flex: isDesktop ? 2 : undefined,
+          }}
+        >
+          <Text className="mb-3 text-xl font-semibold text-white">
+            Quick Actions
+          </Text>
+
+          <Text className="mb-5 text-base leading-6 text-gray-300">
+            Jump to common tasks to keep your operations moving.
+          </Text>
+
+          <View className="flex-row flex-wrap gap-3">
+            <ActionButton
+              title="New Order"
+              variant="primary"
+              onPress={() => router.push("/orders/create")}
+            />
+            <ActionButton
+              title="Go to History"
+              variant="secondary"
+              onPress={() => router.push("/history")}
+            />
+            <ActionButton
+              title="Go to Reports"
+              variant="secondary"
+              onPress={() => router.push("/reports")}
+            />
+          </View>
+        </View>
+
+        <LinearGradient
+          colors={["#14b8a6", "#0f766e"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            borderRadius: 16,
+            padding: 24,
+            flex: isDesktop ? 1 : undefined,
+          }}
+        >
+          <Text className="mb-3 text-xl font-semibold text-white">
+            Need Help?
+          </Text>
+
+          <Text className="mb-5 text-base leading-6 text-teal-50">
+            Use the bottom bar to navigate orders, history, reports,
+            and profile.
+          </Text>
+
+          <Pressable
+            onPress={() => router.push("/orders")}
+            className="flex-row items-center"
+          >
+            <Text className="text-base font-semibold text-white">
+              Go to Orders
+            </Text>
+
+            <MaterialIcons
+              name="arrow-forward"
+              size={22}
+              color="#ffffff"
+              style={{ marginLeft: 8 }}
+            />
+          </Pressable>
+        </LinearGradient>
+      </View>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+type ActionButtonProps = {
+  title: string;
+  variant: "primary" | "secondary" | "ghost";
+  onPress: () => void;
+};
+
+function ActionButton({ title, variant, onPress }: ActionButtonProps) {
+  const container =
+    variant === "primary"
+      ? "bg-indigo-500"
+      : variant === "secondary"
+        ? "bg-pink-500"
+        : "bg-slate-800";
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`items-center justify-center rounded-xl px-5 py-3 ${container}`}
+      style={{ minWidth: 140 }}
+    >
+      <Text
+        className="text-center text-sm font-semibold text-white"
+        numberOfLines={1}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}

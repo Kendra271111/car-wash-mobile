@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { register, login } from '../controllers/authcontrollers';
-import { upload } from '../libs/multer';
+import {  login } from '../controllers/authcontrollers';
 
 const router = Router();
-
-router.post('/register', upload.single('pfp'), register);
+ 
+//router.post('/register', upload.single('pfp'), register);
 router.post('/login', login);
 
 export default router;

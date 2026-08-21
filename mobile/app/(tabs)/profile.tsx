@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  Image,
-} from "react-native";
+import { View, Text, ScrollView, Pressable } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
@@ -82,7 +76,9 @@ export default function Profile() {
             key={item.label}
             onPress={() => router.push(item.route as any)}
             className={`flex-row items-center justify-between px-4 py-4 ${
-              index !== MENU_ITEMS.length - 1 ? "border-b border-slate-800" : ""
+              index !== MENU_ITEMS.length - 1
+                ? "border-b border-slate-800"
+                : ""
             }`}
           >
             <View className="flex-row items-center gap-3">

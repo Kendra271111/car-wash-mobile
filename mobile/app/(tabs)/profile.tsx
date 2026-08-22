@@ -1,7 +1,8 @@
 import React from "react";
-import { View, Text, ScrollView, Pressable } from "react-native";
+import { View, Text, ScrollView, Pressable, Alert } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useAuth } from "../../context/AuthContext";
 
 const MENU_ITEMS = [
   {
@@ -33,12 +34,27 @@ const MENU_ITEMS = [
 
 export default function Profile() {
   const router = useRouter();
+  const { user, logout } = useAuth();
 
-  const user = {
-    name: "Fatih",
-    role: "Administrator",
-    email: "fatih@washingtoncarwash.com",
-    phone: "+62 812-3456-7890",
+  const displayUser = {
+    name: user?.name || "User",
+    role: user?.role || "Staff",
+    email: user?.email || "-",
+    phone: "-",
+  };
+
+  const handleLogout = () => {
+    Alert.alert("Log Out", "Are you sure you want to log out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Log Out",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          router.replace("/(auth)/login");
+        },
+      },
+    ]);
   };
 
   return (
@@ -51,22 +67,24 @@ export default function Profile() {
       <View className="mb-6 items-center rounded-2xl border border-slate-800 bg-slate-900 p-6">
         <View className="mb-4 h-20 w-20 items-center justify-center rounded-full bg-teal-500">
           <Text className="text-3xl font-bold text-white">
-            {user.name.charAt(0)}
+            {displayUser.name.charAt(0).toUpperCase()}
           </Text>
         </View>
 
-        <Text className="text-xl font-bold text-white">{user.name}</Text>
-        <Text className="mt-1 text-sm text-teal-400">{user.role}</Text>
+        <Text className="text-xl font-bold text-white">{displayUser.name}</Text>
+        <Text className="mt-1 text-sm text-teal-400">{displayUser.role}</Text>
 
         <View className="mt-4 w-full gap-2">
           <View className="flex-row items-center gap-2">
             <MaterialIcons name="email" size={16} color="#94a3b8" />
-            <Text className="text-sm text-slate-400">{user.email}</Text>
+            <Text className="text-sm text-slate-400">{displayUser.email}</Text>
           </View>
-          <View className="flex-row items-center gap-2">
-            <MaterialIcons name="phone" size={16} color="#94a3b8" />
-            <Text className="text-sm text-slate-400">{user.phone}</Text>
-          </View>
+          {displayUser.phone !== "-" && (
+            <View className="flex-row items-center gap-2">
+              <MaterialIcons name="phone" size={16} color="#94a3b8" />
+              <Text className="text-sm text-slate-400">{displayUser.phone}</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -76,9 +94,7 @@ export default function Profile() {
             key={item.label}
             onPress={() => router.push(item.route as any)}
             className={`flex-row items-center justify-between px-4 py-4 ${
-              index !== MENU_ITEMS.length - 1
-                ? "border-b border-slate-800"
-                : ""
+              index !== MENU_ITEMS.length - 1 ? "border-b border-slate-800" : ""
             }`}
           >
             <View className="flex-row items-center gap-3">
@@ -93,9 +109,7 @@ export default function Profile() {
       </View>
 
       <Pressable
-        onPress={() => {
-          // handle logout
-        }}
+        onPress={handleLogout}
         className="flex-row items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 py-4"
       >
         <MaterialIcons name="logout" size={20} color="#f87171" />

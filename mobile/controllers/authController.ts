@@ -15,11 +15,18 @@ export interface LoginResponse {
 
 const authController = {
   async login(email: string, password: string): Promise<LoginResponse> {
-    const { data } = await api.post("/auth/login", { email, password });
+  const res = await api.post("/auth/login", { email, password });
+  const data = res.data.data || res.data;
 
-    await setUser(data.token, data.user);
-    return data;
-  },
+  if (!data.token || !data.user) {
+    throw new Error("Invalid login response from server.");
+  }
+
+
+  console.log("LOGIN RESPONSE:", res.data);
+  await setUser(data.token, data.user);
+  return data;
+},
 
   getToken,
   getUser,

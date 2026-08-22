@@ -57,24 +57,29 @@ export default function Login() {
   }, [currentBg]);
 
   const handleSubmit = async () => {
-    try {
-      const result = await authController.login(email.trim(), password);
+  if (!email.trim() || !password) {
+    setError("Please enter your email and password.");
+    return;
+  }
 
-      await saveAuth(result.token, result.user);
+  setLoading(true);
+  setError("");
 
-      setUser(result.user);
-
-      router.replace("/(tabs)");
-      } catch (err: any) {
-        setError(
-          err?.response?.data?.message ||
-            err?.message ||
-            "Login failed."
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
+  try {
+    const result = await authController.login(email.trim(), password);
+    setUser(result.user); // from useAuth()
+    router.replace("/(tabs)");
+  } catch (err: any) {
+    console.log("LOGIN ERROR:", err?.response?.data || err);
+    setError(
+      err?.response?.data?.message ||
+        err?.message ||
+        "Login failed."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <View className="flex-1 bg-black">

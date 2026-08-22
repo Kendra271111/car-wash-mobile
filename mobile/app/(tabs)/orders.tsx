@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,8 +10,13 @@ import {
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import orderController, {
+  Order,
+  OrderStatus,
+  statusLabels,
+} from "../../controllers/orderController";
 
-const FILTERS = [
+const FILTERS: { key: "all" | OrderStatus; label: string }[] = [
   { key: "all", label: "All" },
   { key: "PENDING", label: "Waiting" },
   { key: "PROCESSING", label: "In Progress" },
@@ -19,18 +24,11 @@ const FILTERS = [
   { key: "CANCELLED", label: "Cancelled" },
 ];
 
-const statusColors: Record<string, string> = {
+const statusColors: Record<OrderStatus, string> = {
   PENDING: "bg-amber-500",
   PROCESSING: "bg-blue-500",
   COMPLETED: "bg-emerald-500",
   CANCELLED: "bg-red-500",
-};
-
-const statusLabels: Record<string, string> = {
-  PENDING: "Waiting",
-  PROCESSING: "In Progress",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
 };
 
 const formatDate = (dateString?: string) => {
@@ -44,44 +42,37 @@ const formatDate = (dateString?: string) => {
 
 export default function Orders() {
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [search, setSearch] = useState("");
 
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     try {
       setError(null);
-      setOrders([]);
+      const data = await orderController.fetchOrders(search);
+      setOrders(data);
     } catch (err: any) {
-      setError(err?.message || "Failed to load orders.");
+      setError(err?.response?.data?.message || err?.message || "Failed to load orders.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [search]);
 
   useEffect(() => {
+    setLoading(true);
     loadOrders();
-  }, []);
+  }, [loadOrders]);
 
   const onRefresh = () => {
     setRefreshing(true);
     loadOrders();
   };
 
-  const stats = useMemo(() => {
-    const result = { PENDING: 0, PROCESSING: 0, COMPLETED: 0, CANCELLED: 0 };
-    orders.forEach((o) => {
-      const status = o.status || "PENDING";
-      if (result[status as keyof typeof result] !== undefined) {
-        result[status as keyof typeof result]++;
-      }
-    });
-    return result;
-  }, [orders]);
+  const stats = useMemo(() => orderController.computeStats(orders), [orders]);
 
   const filtered = useMemo(() => {
     let data = orders;
@@ -106,34 +97,10 @@ export default function Orders() {
   }, [orders, filter, search]);
 
   const statCards = [
-    {
-      key: "PENDING",
-      label: "Waiting",
-      value: stats.PENDING,
-      icon: "schedule" as const,
-      color: "bg-amber-500",
-    },
-    {
-      key: "PROCESSING",
-      label: "In Progress",
-      value: stats.PROCESSING,
-      icon: "build" as const,
-      color: "bg-blue-500",
-    },
-    {
-      key: "COMPLETED",
-      label: "Completed",
-      value: stats.COMPLETED,
-      icon: "check-circle" as const,
-      color: "bg-emerald-500",
-    },
-    {
-      key: "CANCELLED",
-      label: "Cancelled",
-      value: stats.CANCELLED,
-      icon: "cancel" as const,
-      color: "bg-red-500",
-    },
+    { key: "PENDING" as const, label: "Waiting", value: stats.PENDING, icon: "schedule" as const, color: "bg-amber-500" },
+    { key: "PROCESSING" as const, label: "In Progress", value: stats.PROCESSING, icon: "build" as const, color: "bg-blue-500" },
+    { key: "COMPLETED" as const, label: "Completed", value: stats.COMPLETED, icon: "check-circle" as const, color: "bg-emerald-500" },
+    { key: "CANCELLED" as const, label: "Cancelled", value: stats.CANCELLED, icon: "cancel" as const, color: "bg-red-500" },
   ];
 
   return (
@@ -141,11 +108,7 @@ export default function Orders() {
       className="flex-1 bg-slate-950"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor="#14b8a6"
-        />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#14b8a6" />
       }
     >
       <View className="mb-5 flex-row items-center justify-between">
@@ -183,9 +146,7 @@ export default function Orders() {
             style={{ width: "48%" }}
           >
             <View className="mb-3 flex-row items-center justify-between">
-              <View
-                className={`h-10 w-10 items-center justify-center rounded-xl ${card.color}`}
-              >
+              <View className={`h-10 w-10 items-center justify-center rounded-xl ${card.color}`}>
                 <MaterialIcons name={card.icon} size={22} color="#fff" />
               </View>
               <Text className="text-2xl font-bold text-white">{card.value}</Text>
@@ -202,23 +163,16 @@ export default function Orders() {
         contentContainerStyle={{ gap: 8 }}
       >
         {FILTERS.map(({ key, label }) => {
-          const count =
-            key === "all" ? orders.length : stats[key as keyof typeof stats] || 0;
+          const count = key === "all" ? orders.length : stats[key] || 0;
           const active = filter === key;
 
           return (
             <Pressable
               key={key}
               onPress={() => setFilter(key)}
-              className={`rounded-full px-4 py-2 ${
-                active ? "bg-teal-600" : "bg-slate-800"
-              }`}
+              className={`rounded-full px-4 py-2 ${active ? "bg-teal-600" : "bg-slate-800"}`}
             >
-              <Text
-                className={`text-sm font-medium ${
-                  active ? "text-white" : "text-slate-400"
-                }`}
-              >
+              <Text className={`text-sm font-medium ${active ? "text-white" : "text-slate-400"}`}>
                 {label} ({count})
               </Text>
             </Pressable>
@@ -249,14 +203,9 @@ export default function Orders() {
       ) : (
         <View style={{ gap: 12 }}>
           {filtered.map((order) => {
-            const status = order.status || "PENDING";
-            const vehicle = order.vehicle;
-            const customer = order.customer;
+            const status = (order.status || "PENDING") as OrderStatus;
             const serviceCount =
-              order.order_items?.reduce(
-                (sum: number, item: any) => sum + (item.qty || 0),
-                0
-              ) || 0;
+              order.order_items?.reduce((sum, item) => sum + (item.qty || 0), 0) || 0;
 
             return (
               <Pressable
@@ -265,36 +214,30 @@ export default function Orders() {
                 className="rounded-2xl border border-slate-800 bg-slate-900 p-4"
               >
                 <View className="mb-3 flex-row items-center justify-between">
-                  <Text className="font-mono text-sm text-slate-400">
-                    #{order.id}
-                  </Text>
-                  <View
-                    className={`rounded-full px-3 py-1 ${
-                      statusColors[status] || "bg-slate-600"
-                    }`}
-                  >
+                  <Text className="font-mono text-sm text-slate-400">#{order.id}</Text>
+                  <View className={`rounded-full px-3 py-1 ${statusColors[status]}`}>
                     <Text className="text-xs font-semibold text-white">
-                      {statusLabels[status] || status}
+                      {statusLabels[status]}
                     </Text>
                   </View>
                 </View>
 
                 <Text className="mb-1 text-base font-semibold text-white">
-                  {vehicle
-                    ? `${vehicle.brand} ${vehicle.model}`
+                  {order.vehicle
+                    ? `${order.vehicle.brand} ${order.vehicle.model}`
                     : `Vehicle #${order.vehicleId}`}
                 </Text>
 
-                {vehicle?.plateNumber && (
+                {order.vehicle?.plateNumber && (
                   <Text className="mb-2 text-sm text-slate-400">
-                    {vehicle.plateNumber}
+                    {order.vehicle.plateNumber}
                   </Text>
                 )}
 
                 <View className="mt-2 flex-row items-center justify-between">
                   <View>
                     <Text className="text-sm text-slate-300">
-                      {customer?.name || `Customer #${order.customerId}`}
+                      {order.customer?.name || `Customer #${order.customerId}`}
                     </Text>
                     <Text className="text-xs text-slate-500">
                       {formatDate(order.createdAt)}
@@ -316,9 +259,7 @@ export default function Orders() {
                     onPress={() => router.push(`/orders/${order.id}/edit`)}
                     className="flex-1 items-center rounded-xl bg-indigo-500/20 py-2.5"
                   >
-                    <Text className="text-sm font-medium text-indigo-400">
-                      Edit
-                    </Text>
+                    <Text className="text-sm font-medium text-indigo-400">Edit</Text>
                   </Pressable>
                 </View>
               </Pressable>

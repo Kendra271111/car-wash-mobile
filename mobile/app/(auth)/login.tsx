@@ -56,28 +56,25 @@ export default function Login() {
     });
   }, [currentBg]);
 
-const handleSubmit = async () => {
-  // ...
-  try {
-    const result = await authController.login(email.trim(), password);
+  const handleSubmit = async () => {
+    try {
+      const result = await authController.login(email.trim(), password);
 
-    // 1. Save to SecureStore
-    await saveAuth(result.token, result.user);
+      await saveAuth(result.token, result.user);
 
-    // 2. Update React context (this makes the screen switch)
-    setUser(result.user);
+      setUser(result.user);
 
-    router.replace("/(tabs)");
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          err?.message ||
-          "Login failed."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+      router.replace("/(tabs)");
+      } catch (err: any) {
+        setError(
+          err?.response?.data?.message ||
+            err?.message ||
+            "Login failed."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
 
   return (
     <View className="flex-1 bg-black">

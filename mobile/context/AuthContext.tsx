@@ -11,8 +11,8 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null); //useState untuk menyimpan data yang boleh berubah, kalau ini harus User/null.. dan nilai awal null
+  const [loading, setLoading] = useState(true); 
 
   useEffect(() => {
     const loadUser = async () => {

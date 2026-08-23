@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import orderController from "@/controllers/orderController";
 
 const formatDate = (dateString?: string) => {
   if (!dateString) return "-";
@@ -34,9 +35,8 @@ export default function History() {
   const loadOrders = async () => {
     try {
       setError(null);
-      // Replace with your real API call
-      // const data = await orderController.fetchOrders(search, { startDate, endDate });
-      // setOrders(data);
+      const data = await orderController.fetchOrders(search, { startDate, endDate });
+      setOrders(data);
       setOrders([]);
     } catch (err: any) {
       setError(err?.message || "Failed to load history.");

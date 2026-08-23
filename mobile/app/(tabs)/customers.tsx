@@ -11,6 +11,8 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import customerController from '../../controllers/customerController'
+import CreateCustomerModal from '../customers/createCustomers'
+import { MaterialIcons } from '@expo/vector-icons'
 
 type Customer = {
   id: number
@@ -41,7 +43,7 @@ const SortIndicator = ({ active, direction }: SortIndicatorProps) => {
 
 const Customers = () => {
   const router = useRouter()
-
+  const [showCreate, setShowCreate] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -249,13 +251,22 @@ const Customers = () => {
             />
 
             <Pressable
-              onPress={() => router.push('/customers/create')}
-              className="h-12 items-center justify-center rounded-md bg-[#6258f5] px-5"
+              onPress={() => setShowCreate(true)}
+              className="flex-row items-center gap-1 rounded-xl bg-indigo-500 px-4 py-2.5"
             >
-              <Text className="text-base font-semibold text-white">
-                Add Customer
-              </Text>
+              <MaterialIcons name="add" size={20} color="#fff" />
+              <Text className="font-semibold text-white">Add Customer</Text>
             </Pressable>
+
+
+            <CreateCustomerModal
+              visible={showCreate}
+              onClose={() => setShowCreate(false)}
+              onSuccess={() => {
+                // reload customers list
+                loadCustomers();
+              }}
+            />
           </View>
         </View>
 

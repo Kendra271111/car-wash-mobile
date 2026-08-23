@@ -11,6 +11,10 @@ import {
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import customerController from "@/controllers/customerController";
+import vehicleController from "@/controllers/vehicleController";
+import staffController from "@/controllers/staffController";
+import serviceController from "@/controllers/serviceController";
 
 type Service = {
   id: number;
@@ -69,14 +73,19 @@ export default function CreateOrder() {
   useEffect(() => {
     const load = async () => {
       try {
-        // Replace with real API calls
-        // const [vehicles, customers, staff, services] = await Promise.all([...])
-        setOptions({
-          services: [],
-          vehicles: [],
-          customers: [],
-          staff: [],
-        });
+       const [vehicles, customers, staff, services] = await Promise.all([
+        vehicleController.fetchVehicles(),
+        customerController.fetchCustomers(),
+        staffController.getStaff(),
+        serviceController.fetchServices(),
+      ]);
+
+      setOptions({
+        services,
+        vehicles,
+        customers,
+        staff: staff.filter((s: any) => s.isActive !== false),
+      });
       } catch (e) {
         console.error(e);
       } finally {

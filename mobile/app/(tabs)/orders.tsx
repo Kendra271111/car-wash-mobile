@@ -114,7 +114,7 @@ export default function Orders() {
       <View className="mb-5 flex-row items-center justify-between">
         <Text className="text-2xl font-bold text-white">Active Orders</Text>
         <Pressable
-          onPress={() => router.push("/orders/create")}
+          onPress={() => router.push("/orders/createOrders")}
           className="flex-row items-center gap-1 rounded-xl bg-indigo-500 px-4 py-2.5"
         >
           <MaterialIcons name="add" size={20} color="#fff" />

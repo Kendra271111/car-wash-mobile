@@ -204,17 +204,12 @@ export default function Dashboard() {
             <ActionButton
               title="New Order"
               variant="primary"
-              onPress={() => router.push("/orders/create")}
+              onPress={() => router.push("/orders/createOrders")}
             />
             <ActionButton
               title="Go to History"
               variant="secondary"
               onPress={() => router.push("/history")}
-            />
-            <ActionButton
-              title="Go to Reports"
-              variant="secondary"
-              onPress={() => router.push("/reports")}
             />
           </View>
         </View>

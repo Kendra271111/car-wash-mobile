@@ -15,7 +15,7 @@ import orderController, {
   OrderStatus,
   statusLabels,
 } from "../../controllers/orderController";
-import ViewOrderModal from "../orders/${order.id}";
+import ViewOrderModal from "../orders/viewOrders";
 
 
 const FILTERS: { key: "all" | OrderStatus; label: string }[] = [
@@ -304,7 +304,10 @@ export default function Orders() {
 
                   <View className="mt-4 flex-row gap-2">
                     <Pressable
-                      onPress={() => setViewOrderId(order.id)}
+                      onPress={() => {
+                        console.log("Opening order id:", order.id);
+                        setViewOrderId(order.id);
+                      }}
                       className="flex-1 items-center rounded-xl bg-slate-800 py-2.5"
                     >
                       <Text className="text-sm font-medium text-white">

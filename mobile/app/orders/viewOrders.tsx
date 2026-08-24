@@ -61,28 +61,32 @@ export default function ViewOrderModal({
   const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
-    if (!visible || !orderId) return;
+  if (!visible || !orderId) return;
 
-    let cancelled = false;
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await orderController.fetchOrderById(orderId);
-        if (!cancelled) setOrder(data);
-        if (!cancelled) setOrder(null);
-      } catch (err: any) {
-        if (!cancelled)
-          setError(err?.message || "Failed to load order.");
-      } finally {
-        if (!cancelled) setLoading(false);
+  let cancelled = false;
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await orderController.fetchOrderById(orderId);
+      console.log("ViewOrder data:", data); // ← important
+      if (!cancelled) setOrder(data);
+    } catch (err: any) {
+      console.log("ViewOrder error:", err);
+      if (!cancelled) {
+        setError(err?.response?.data?.message || err?.message || "Failed to load order.");
       }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [visible, orderId]);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+  };
+
+  load();
+  return () => {
+    cancelled = true;
+  };
+}, [visible, orderId]);
 
   const payment =
     order?.payements && order.payements.length > 0

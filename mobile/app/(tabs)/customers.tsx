@@ -263,7 +263,6 @@ const Customers = () => {
               visible={showCreate}
               onClose={() => setShowCreate(false)}
               onSuccess={() => {
-                // reload customers list
                 loadCustomers();
               }}
             />

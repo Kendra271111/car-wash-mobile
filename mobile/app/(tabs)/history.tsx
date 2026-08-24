@@ -31,6 +31,7 @@ export default function History() {
   const [search, setSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [viewOrderId, setViewOrderId] = useState<number | null>(null);
 
   const loadOrders = async () => {
     try {
@@ -264,7 +265,7 @@ export default function History() {
             return (
               <Pressable
                 key={order.id}
-                onPress={() => router.push(`/orders/${order.id}`)}
+                onPress={() => setViewOrderId(order.id)}
                 className="rounded-2xl border border-slate-800 bg-slate-900 p-4"
               >
                 <View className="mb-3 flex-row items-center justify-between">
@@ -312,7 +313,7 @@ export default function History() {
                 </View>
 
                 <Pressable
-                  onPress={() => router.push(`/orders/${order.id}`)}
+                  onPress={() => setViewOrderId(order.id)}
                   className="mt-4 items-center rounded-xl bg-slate-800 py-2.5"
                 >
                   <Text className="text-sm font-medium text-white">View</Text>

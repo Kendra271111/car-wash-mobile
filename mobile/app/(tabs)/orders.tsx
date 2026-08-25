@@ -16,6 +16,7 @@ import orderController, {
   statusLabels,
 } from "../../controllers/orderController";
 import ViewOrderModal from "../orders/viewOrders";
+import EditOrderModal from "../orders/editOrders";
 
 
 const FILTERS: { key: "all" | OrderStatus; label: string }[] = [
@@ -51,6 +52,7 @@ export default function Orders() {
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [search, setSearch] = useState("");
   const [viewOrderId, setViewOrderId] = useState<number | null>(null);
+  const [editOrderId, setEditOrderId] = useState<number | null>(null);
 
   const loadOrders = useCallback(async () => {
     try {
@@ -315,7 +317,7 @@ export default function Orders() {
                       </Text>
                     </Pressable>
                     <Pressable
-                      onPress={() => router.push(`/orders/${order.id}/edit`)}
+                      onPress={() => setEditOrderId(order.id)}
                       className="flex-1 items-center rounded-xl bg-indigo-500/20 py-2.5"
                     >
                       <Text className="text-sm font-medium text-indigo-400">
@@ -338,6 +340,14 @@ export default function Orders() {
           setViewOrderId(null);
           loadOrders();
         }}
+      />
+
+      <EditOrderModal
+        visible={editOrderId !== null}
+        orderId={editOrderId}
+        onClose={() => setEditOrderId(null)}
+        onSuccess={loadOrders}
+        canDelete={false}
       />
     </>
   );

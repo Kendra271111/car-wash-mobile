@@ -72,7 +72,7 @@ export interface FetchOrdersParams {
 export interface CreateOrderData {
   vehicleId: number;
   customerId: number;
-  staffId: number;
+  staffId?: number | null;
   status?: OrderStatus;
   note?: string;
   items: {
@@ -84,6 +84,15 @@ export interface CreateOrderData {
     subtotal: number;
   }[];
 }
+
+type OrderId = number | string;
+
+const assertId = (id: OrderId | null | undefined): OrderId => {
+  if (id === null || id === undefined || id === "") {
+    throw new Error("Order ID is required");
+  }
+  return id;
+};
 
 export const computeStats = (
   orders: Order[]
@@ -111,12 +120,15 @@ export const fetchOrders = async (
   if (endDate) params.endDate = endDate;
 
   const res = await api.get("/orders", { params });
-  return res.data.data || [];
+  return res.data?.data || [];
 };
 
-export const fetchOrderById = async (id: number | string): Promise<Order> => {
-  const res = await api.get(`/orders/${id}`);
-  return res.data.data;
+export const fetchOrderById = async (
+  id: OrderId | null | undefined
+): Promise<Order> => {
+  const orderId = assertId(id);
+  const res = await api.get(`/orders/${orderId}`);
+  return res.data?.data ?? res.data;
 };
 
 export const createOrder = async (orderData: CreateOrderData) => {
@@ -125,23 +137,26 @@ export const createOrder = async (orderData: CreateOrderData) => {
 };
 
 export const updateOrder = async (
-  id: number | string,
+  id: OrderId | null | undefined,
   orderData: Partial<CreateOrderData>
 ) => {
-  const res = await api.put(`/orders/${id}`, orderData);
+  const orderId = assertId(id);
+  const res = await api.put(`/orders/${orderId}`, orderData);
   return res.data;
 };
 
 export const updateOrderStatus = async (
-  id: number | string,
+  id: OrderId | null | undefined,
   status: OrderStatus
 ) => {
-  const res = await api.patch(`/orders/${id}/status`, { status });
+  const orderId = assertId(id);
+  const res = await api.patch(`/orders/${orderId}/status`, { status });
   return res.data;
 };
 
-export const deleteOrder = async (id: number | string) => {
-  const res = await api.delete(`/orders/${id}`);
+export const deleteOrder = async (id: OrderId | null | undefined) => {
+  const orderId = assertId(id);
+  const res = await api.delete(`/orders/${orderId}`);
   return res.data;
 };
 

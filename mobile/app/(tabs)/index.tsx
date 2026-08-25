@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Image,
   Pressable,
@@ -6,10 +6,12 @@ import {
   Text,
   View,
   useWindowDimensions,
+  RefreshControl,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import orderController from "@/controllers/orderController";
 
 const bgImages = [
   require("../../assets/images/bg/manwashingacar.jpeg"),
@@ -19,55 +21,102 @@ const bgImages = [
   require("../../assets/images/bg/manwashingcar5.jpeg"),
 ];
 
-const cards = [
-  {
-    label: "Total Orders",
-    value: "0",
-    desc: "All time orders",
-    icon: "local-car-wash" as const,
-    bg: "bg-blue-600",
-  },
-  {
-    label: "Total Users",
-    value: "0",
-    desc: "Registered users",
-    icon: "people" as const,
-    bg: "bg-green-600",
-  },
-  {
-    label: "Pending",
-    value: "0",
-    desc: "Orders waiting to be processed",
-    icon: "access-time" as const,
-    bg: "bg-orange-500",
-  },
-  {
-    label: "Completed",
-    value: "0",
-    desc: "Orders completed successfully",
-    icon: "check-circle" as const,
-    bg: "bg-teal-500",
-  },
-];
+type Stats = {
+  totalOrders: number;
+  totalUsers: number;
+  pending: number;
+  completed: number;
+};
 
 export default function Dashboard() {
   const router = useRouter();
   const { width } = useWindowDimensions();
 
   const [currentBg, setCurrentBg] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState<Stats>({
+    totalOrders: 0,
+    totalUsers: 0,
+    pending: 0,
+    completed: 0,
+  });
 
   const isMobile = width < 768;
-  const isTablet = width >= 768 && width < 1100;
   const isDesktop = width >= 1100;
+
+  const loadStats = useCallback(async () => {
+  try {
+    const orders = await orderController.fetchOrders();
+    const list = Array.isArray(orders) ? orders : [];
+
+    const pending = list.filter(
+      (o: any) => (o.status || "PENDING") === "PENDING"
+    ).length;
+    const completed = list.filter(
+      (o: any) => (o.status || "") === "COMPLETED"
+    ).length;
+
+    setStats({
+      totalOrders: list.length,
+      totalUsers: 0,
+      pending,
+      completed,
+    });
+  } catch (err) {
+    console.error("Failed to load dashboard stats:", err);
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+  }
+}, []);
+
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentBg((prev) => (prev + 1) % bgImages.length);
     }, 5000);
-
     return () => clearInterval(interval);
   }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadStats();
+  };
+
+  const cards = [
+    {
+      label: "Total Orders",
+      value: String(stats.totalOrders),
+      desc: "All time orders",
+      icon: "local-car-wash" as const,
+      bg: "bg-blue-600",
+    },
+    {
+      label: "Total Users",
+      value: String(stats.totalUsers),
+      desc: "Registered users",
+      icon: "people" as const,
+      bg: "bg-green-600",
+    },
+    {
+      label: "Pending",
+      value: String(stats.pending),
+      desc: "Orders waiting to be processed",
+      icon: "access-time" as const,
+      bg: "bg-orange-500",
+    },
+    {
+      label: "Completed",
+      value: String(stats.completed),
+      desc: "Orders completed successfully",
+      icon: "check-circle" as const,
+      bg: "bg-teal-500",
+    },
+  ];
 
   return (
     <ScrollView
@@ -77,24 +126,28 @@ export default function Dashboard() {
         paddingBottom: 40,
       }}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#14b8a6"
+        />
+      }
     >
       <View
         className="relative overflow-hidden rounded-2xl"
-        style={{
-          height: isMobile ? 260 : 300,
-        }}
+        style={{ height: isMobile ? 260 : 300 }}
       >
         {bgImages.map((img, index) => (
           <Image
             key={index}
-            source={img}                  
+            source={img}
             resizeMode="cover"
             className="absolute inset-0 h-full w-full"
-            style={{
-              opacity: index === currentBg ? 1 : 0,
-            }}
+            style={{ opacity: index === currentBg ? 1 : 0 }}
           />
         ))}
+
         <LinearGradient
           colors={["rgba(0,0,0,0.75)", "rgba(0,0,0,0.45)", "rgba(0,0,0,0.05)"]}
           start={{ x: 0, y: 0.5 }}
@@ -142,7 +195,7 @@ export default function Dashboard() {
 
       <View className="mt-5 flex-row flex-wrap" style={{ gap: 16 }}>
         {loading
-          ? cards.map((_, index) => (
+          ? [0, 1, 2, 3].map((index) => (
               <View
                 key={index}
                 className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5"
@@ -182,15 +235,11 @@ export default function Dashboard() {
 
       <View
         className={`mt-5 ${isDesktop ? "flex-row" : "flex-col"}`}
-        style={{
-          gap: 16,
-        }}
+        style={{ gap: 16 }}
       >
         <View
           className="rounded-xl bg-slate-950 p-6"
-          style={{
-            flex: isDesktop ? 2 : undefined,
-          }}
+          style={{ flex: isDesktop ? 2 : undefined }}
         >
           <Text className="mb-3 text-xl font-semibold text-white">
             Quick Actions
@@ -229,8 +278,8 @@ export default function Dashboard() {
           </Text>
 
           <Text className="mb-5 text-base leading-6 text-teal-50">
-            Use the bottom bar to navigate orders, history, reports,
-            and profile.
+            Use the bottom bar to navigate orders, history, reports, and
+            profile.
           </Text>
 
           <Pressable
@@ -240,7 +289,6 @@ export default function Dashboard() {
             <Text className="text-base font-semibold text-white">
               Go to Orders
             </Text>
-
             <MaterialIcons
               name="arrow-forward"
               size={22}

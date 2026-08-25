@@ -2,10 +2,10 @@ import { Tabs } from "expo-router";
 import React from "react";
 import "../../global.css";
 import { HapticTab } from "@/components/haptic-tab";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Logo } from "@/components/ui/logo";
+import { MaterialIcons } from "@expo/vector-icons";
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
@@ -21,27 +21,20 @@ export default function TabLayout() {
         headerTitle: () => <Logo />,
         headerTitleAlign: "left",
         tabBarActiveTintColor: "#14b8a6",
+        tabBarInactiveTintColor: "#64748b",
         tabBarStyle: {
           backgroundColor: "#020617",
           borderTopColor: "#1e293b",
         },
+        tabBarButton: HapticTab,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Dashboard",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="house.fill" color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="customers"
-        options={{
-          title: "Customers",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="list.bullet" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="dashboard" size={size ?? 26} color={color} />
           ),
         }}
       />
@@ -49,8 +42,8 @@ export default function TabLayout() {
         name="orders"
         options={{
           title: "Orders",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="list.bullet" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="receipt-long" size={size ?? 26} color={color} />
           ),
         }}
       />
@@ -58,8 +51,26 @@ export default function TabLayout() {
         name="history"
         options={{
           title: "History",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="clock.fill" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="history" size={size ?? 26} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="vehicles"
+        options={{
+          title: "Vehicles",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="directions-car" size={size ?? 26} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="customers"
+        options={{
+          title: "Customers",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="people" size={size ?? 26} color={color} />
           ),
         }}
       />
@@ -67,8 +78,8 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="person.fill" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="person" size={size ?? 26} color={color} />
           ),
         }}
       />

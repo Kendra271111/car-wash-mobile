@@ -12,6 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import orderController from "@/controllers/orderController";
+import customerController from "@/controllers/customerController";
 
 const bgImages = [
   require("../../assets/images/bg/manwashingacar.jpeg"),
@@ -23,7 +24,7 @@ const bgImages = [
 
 type Stats = {
   totalOrders: number;
-  totalUsers: number;
+  totalCustomers: number;
   pending: number;
   completed: number;
 };
@@ -37,7 +38,7 @@ export default function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState<Stats>({
     totalOrders: 0,
-    totalUsers: 0,
+    totalCustomers: 0,
     pending: 0,
     completed: 0,
   });
@@ -46,30 +47,35 @@ export default function Dashboard() {
   const isDesktop = width >= 1100;
 
   const loadStats = useCallback(async () => {
-  try {
-    const orders = await orderController.fetchOrders();
-    const list = Array.isArray(orders) ? orders : [];
+    try {
+      const [orders, customers] = await Promise.all([
+        orderController.fetchOrders(),
+        customerController.fetchCustomers(),
+      ]);
 
-    const pending = list.filter(
-      (o: any) => (o.status || "PENDING") === "PENDING"
-    ).length;
-    const completed = list.filter(
-      (o: any) => (o.status || "") === "COMPLETED"
-    ).length;
+      const orderList = Array.isArray(orders) ? orders : [];
+      const customerList = Array.isArray(customers) ? customers : [];
 
-    setStats({
-      totalOrders: list.length,
-      totalUsers: 0,
-      pending,
-      completed,
-    });
-  } catch (err) {
-    console.error("Failed to load dashboard stats:", err);
-  } finally {
-    setLoading(false);
-    setRefreshing(false);
-  }
-}, []);
+      const pending = orderList.filter(
+        (o: any) => (o.status || "PENDING") === "PENDING"
+      ).length;
+      const completed = orderList.filter(
+        (o: any) => (o.status || "") === "COMPLETED"
+      ).length;
+
+      setStats({
+        totalOrders: orderList.length,
+        totalCustomers: customerList.length,
+        pending,
+        completed,
+      });
+    } catch (err) {
+      console.error("Failed to load dashboard stats:", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     loadStats();
@@ -96,9 +102,9 @@ export default function Dashboard() {
       bg: "bg-blue-600",
     },
     {
-      label: "Total Users",
-      value: String(stats.totalUsers),
-      desc: "Registered users",
+      label: "Total Customers",
+      value: String(stats.totalCustomers),
+      desc: "Registered customers",
       icon: "people" as const,
       bg: "bg-green-600",
     },

@@ -88,7 +88,7 @@ export default function Profile() {
         </View>
       </View>
 
-      <View className="mb-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+      {/** <View className="mb-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
         {MENU_ITEMS.map((item, index) => (
           <Pressable
             key={item.label}
@@ -106,7 +106,7 @@ export default function Profile() {
             <MaterialIcons name="chevron-right" size={22} color="#64748b" />
           </Pressable>
         ))}
-      </View>
+      </View> **/}
 
       <Pressable
         onPress={handleLogout}

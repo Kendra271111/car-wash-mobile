@@ -11,6 +11,7 @@ import {
 import { MaterialIcons } from "@expo/vector-icons";
 import customerController from "@/controllers/customerController";
 import { useRouter } from "expo-router";
+import ViewCustomerModal from "../customers/viewCustomers";
 
 type Customer = {
   id: number;
@@ -32,6 +33,7 @@ export default function Customers() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [viewCustomerId, setViewCustomerId] = useState<number | null>(null);
   
   const router = useRouter();
 
@@ -143,16 +145,25 @@ export default function Customers() {
                 className="rounded-2xl border border-slate-800 bg-slate-900 p-4"
               >
                 <View className="mb-2 flex-row items-center justify-between">
-                  <Text className="font-mono text-sm text-slate-400">
-                    #{customer.id}
-                  </Text>
-                  {!!customer.phone && (
-                    <View className="rounded-full bg-slate-800 px-3 py-1">
-                      <Text className="text-xs font-medium text-slate-300">
-                        {customer.phone}
-                      </Text>
-                    </View>
-                  )}
+                  <Text className="font-mono text-sm text-slate-400">#{customer.id}</Text>
+
+                  <View className="flex-row items-center gap-2">
+                    {!!customer.phone && (
+                      <View className="rounded-full bg-slate-800 px-3 py-1">
+                        <Text className="text-xs font-medium text-slate-300">
+                          {String(customer.phone)}
+                        </Text>
+                      </View>
+                    )}
+
+                    <Pressable
+                      onPress={() => setViewCustomerId(customer.id)}
+                      className="h-9 w-9 items-center justify-center rounded-full bg-slate-800"
+                      hitSlop={8}
+                    >
+                      <MaterialIcons name="visibility" size={18} color="#94a3b8" />
+                    </Pressable>
+                  </View>
                 </View>
 
                 <Text className="mb-1 text-base font-semibold text-white">
@@ -175,12 +186,17 @@ export default function Customers() {
                       </Text>
                     ))}
                   </View>
-)}
+                )}
               </View>
             ))}
           </View>
         )}
       </ScrollView>
+      <ViewCustomerModal
+        visible={viewCustomerId !== null}
+        customerId={viewCustomerId}
+        onClose={() => setViewCustomerId(null)}
+      />
 
     </>
   );

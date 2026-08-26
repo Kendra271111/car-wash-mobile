@@ -14,5 +14,5 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
     "nativewind-env.d.ts"
-, "app/vehicles/createVehiclestsx"  ]
+, "app/vehicles/createVehiclestsx", "app/customers/viewCustomerstsx"  ]
 }

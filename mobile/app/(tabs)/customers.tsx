@@ -17,6 +17,13 @@ type Customer = {
   name?: string;
   email?: string;
   phone?: string;
+  vehicles?: {
+    id: number;
+    name?: string;
+    plateNumber?: string;
+    brand?: string;
+    model?: string;
+  }[];
 };
 
 export default function Customers() {
@@ -152,10 +159,22 @@ export default function Customers() {
                 </Text>
 
                 {!!customer.email && (
-                  <Text className="text-sm text-slate-400">
-                    {customer.email}
-                  </Text>
+                  <Text className="text-sm text-slate-400">{customer.email}</Text>
                 )}
+
+                {!!customer.vehicles?.length && (
+                  <View className="mt-3 border-t border-slate-800 pt-3">
+                    <Text className="mb-1 text-xs font-semibold uppercase text-slate-500">
+                      Vehicles ({customer.vehicles.length})
+                    </Text>
+                    {customer.vehicles.map((v) => (
+                      <Text key={v.id} className="text-sm text-slate-300">
+                        {v.brand} {v.model}
+                        {v.plateNumber ? ` · ${v.plateNumber}` : ""}
+                      </Text>
+                    ))}
+                  </View>
+)}
               </View>
             ))}
           </View>

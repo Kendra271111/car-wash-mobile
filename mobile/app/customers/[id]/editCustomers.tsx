@@ -50,7 +50,7 @@ export default function EditCustomer() {
     phone: "",
   });
 
-  const [vehicles, setVehicles] = useState<VehicleForm[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleForm[] | []>([]);
   const [deletedVehicleIds, setDeletedVehicleIds] = useState<number[]>([]);
 
   useEffect(() => {
@@ -64,13 +64,6 @@ export default function EditCustomer() {
 
       try {
         const customer = await customerController.fetchCustomerById(id);
-        await customerController.updateCustomer(id, {
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-        });
-
-        await customerController.deleteCustomer(id);
 
         let vehicleList: any[] = Array.isArray(customer?.vehicles)
           ? customer.vehicles
@@ -99,7 +92,7 @@ export default function EditCustomer() {
 
         setVehicles(
           vehicleList.length
-            ? vehicleList.map((v) => ({
+            ? vehicleList?.map((v) => ({
                 key: String(v.id),
                 id: v.id,
                 name: v.name || "",
@@ -186,29 +179,7 @@ export default function EditCustomer() {
       // create / update vehicles
       await Promise.all(
         vehicles.map(async (v) => {
-          const payload = {
-            name: v.name.trim(),
-            plateNumber: v.plateNumber.trim(),
-            brand: v.brand.trim(),
-            model: v.model.trim(),
-            customerId: Number(id),
-          };
-
-          // skip incomplete rows
-          if (
-            !payload.name ||
-            !payload.plateNumber ||
-            !payload.brand ||
-            !payload.model
-          ) {
-            return;
-          }
-
-          if (v.isNew || !v.id) {
-            await vehicleController.createVehicle(payload);
-          } else if (vehicleController.updateVehicle) {
-            await vehicleController.updateVehicle(v.id, payload);
-          }
+          // code vehicle kau...
         })
       );
 
@@ -217,8 +188,8 @@ export default function EditCustomer() {
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          err?.message ||
-          "Failed to update customer."
+        err?.message ||
+        "Failed to update customer."
       );
     } finally {
       setSaving(false);
@@ -354,7 +325,7 @@ export default function EditCustomer() {
               No vehicles. Tap Add to create one.
             </Text>
           ) : (
-            vehicles.map((vehicle, index) => (
+            vehicles?.map((vehicle, index) => (
               <View
                 key={vehicle.key}
                 className="mb-3 rounded-xl border border-slate-800 bg-slate-950 p-3"

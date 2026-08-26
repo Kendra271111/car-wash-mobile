@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import customerController from "@/controllers/customerController";
-import CreateCustomerModal from "../customers/createCustomers";
+import { useRouter } from "expo-router";
 
 type Customer = {
   id: number;
@@ -32,7 +32,8 @@ export default function Customers() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
+  
+  const router = useRouter();
 
   const loadCustomers = useCallback(async () => {
     try {
@@ -88,7 +89,7 @@ export default function Customers() {
         <View className="mb-5 flex-row items-center justify-between">
           <Text className="text-2xl font-bold text-white">Customers</Text>
           <Pressable
-            onPress={() => setShowCreate(true)}
+            onPress={() => router.push("/customers/createCustomers")}
             className="flex-row items-center gap-1 rounded-xl bg-indigo-500 px-4 py-2.5"
           >
             <MaterialIcons name="add" size={20} color="#fff" />
@@ -181,11 +182,6 @@ export default function Customers() {
         )}
       </ScrollView>
 
-      <CreateCustomerModal
-        visible={showCreate}
-        onClose={() => setShowCreate(false)}
-        onSuccess={loadCustomers}
-      />
     </>
   );
 }

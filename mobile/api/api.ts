@@ -1,4 +1,5 @@
 import axios from "axios";
+import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
 const API_URL =  process.env.EXPO_PUBLIC_API_URL || "http://localhost:3000/api";
@@ -30,7 +31,7 @@ export const clearAuth = async () => {
 };
 
 api.interceptors.request.use(async (config) => {
-  const token = await getToken();
+  const token = await SecureStore.getItemAsync("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -42,7 +43,23 @@ api.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       await clearAuth();
+      await logout();
     }
     return Promise.reject(error);
   }
 );
+
+let isLoggingOut = false;
+
+export async function logout() {
+  if (isLoggingOut) return;
+  isLoggingOut = true;
+
+  try {
+    await SecureStore.deleteItemAsync("token");
+    await SecureStore.deleteItemAsync("user");
+  } finally {
+    router.replace("/login");
+    isLoggingOut = false;
+  }
+}

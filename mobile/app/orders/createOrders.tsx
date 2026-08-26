@@ -6,8 +6,6 @@ import {
   Pressable,
   TextInput,
   ActivityIndicator,
-  Modal,
-  FlatList,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -15,13 +13,7 @@ import customerController from "@/controllers/customerController";
 import vehicleController from "@/controllers/vehicleController";
 import staffController from "@/controllers/staffController";
 import serviceController from "@/controllers/serviceController";
-
-type Service = {
-  id: number;
-  name: string;
-  duration: number;
-  price: number;
-};
+import orderController, { OrderStatus } from "@/controllers/orderController";
 
 type CartItem = {
   id: string;
@@ -41,6 +33,8 @@ const STATUS_OPTIONS = [
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
+type PickerType = "vehicle" | "customer" | "staff" | "service" | "status";
+
 export default function CreateOrder() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -48,55 +42,137 @@ export default function CreateOrder() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const [options, setOptions] = useState({
-    services: [] as Service[],
-    vehicles: [] as any[],
-    customers: [] as any[],
-    staff: [] as any[],
-  });
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [services, setServices] = useState<any[]>([]);
 
   const [form, setForm] = useState({
     vehicleId: "",
     customerId: "",
     staffId: "",
-    status: "PENDING",
+    status: "PENDING" as OrderStatus,
     note: "",
   });
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [picker, setPicker] = useState<{
-    visible: boolean;
-    type: "vehicle" | "customer" | "staff" | "service" | "status" | null;
-    index?: number;
-  }>({ visible: false, type: null });
+  const [openDropdown, setOpenDropdown] = useState<PickerType | null>(null);
+  const [serviceDropdownIndex, setServiceDropdownIndex] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    const load = async () => {
+    (async () => {
       try {
-       const [vehicles, customers, staff, services] = await Promise.all([
-        vehicleController.fetchVehicles(),
-        customerController.fetchCustomers(),
-        staffController.getStaff(),
-        serviceController.fetchServices(),
-      ]);
-
-      setOptions({
-        services,
-        vehicles,
-        customers,
-        staff: staff.filter((s: any) => s.isActive !== false),
-      });
+        const [v, c, s, sv] = await Promise.all([
+          vehicleController.fetchVehicles(),
+          customerController.fetchCustomers(),
+          staffController.getStaff(),
+          serviceController.fetchServices(),
+        ]);
+        setVehicles(Array.isArray(v) ? v : []);
+        setCustomers(Array.isArray(c) ? c : []);
+        setStaffList(
+          Array.isArray(s) ? s.filter((x: any) => x.isActive !== false) : []
+        );
+        setServices(Array.isArray(sv) ? sv : []);
       } catch (e) {
         console.error(e);
       } finally {
         setInitialLoading(false);
       }
-    };
-    load();
+    })();
   }, []);
 
-  const updateField = (field: string, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+  const closeDropdown = () => {
+    setOpenDropdown(null);
+    setServiceDropdownIndex(null);
+    setSearch("");
+  };
+
+  const toggleDropdown = (type: PickerType) => {
+    if (openDropdown === type) {
+      closeDropdown();
+      return;
+    }
+    setSearch("");
+    setServiceDropdownIndex(null);
+    setOpenDropdown(type);
+  };
+
+  const toggleServiceDropdown = (index: number) => {
+    if (serviceDropdownIndex === index) {
+      closeDropdown();
+      return;
+    }
+    setSearch("");
+    setOpenDropdown("service");
+    setServiceDropdownIndex(index);
+  };
+
+  const labelFor = (type: PickerType, id: string) => {
+    if (!id) return null;
+    if (type === "vehicle") {
+      const v = vehicles.find((x) => String(x.id) === id);
+      return v ? `${v.name} - ${v.plateNumber}` : id;
+    }
+    if (type === "customer") {
+      return customers.find((x) => String(x.id) === id)?.name || id;
+    }
+    if (type === "staff") {
+      return staffList.find((x) => String(x.id) === id)?.name || id;
+    }
+    if (type === "status") {
+      return STATUS_OPTIONS.find((x) => x.value === id)?.label || id;
+    }
+    return id;
+  };
+
+  const filteredOptions = (type: PickerType) => {
+  const q = search.trim().toLowerCase();
+  const list =
+    type === "status"
+      ? STATUS_OPTIONS
+      : type === "vehicle"
+        ? vehicles
+        : type === "customer"
+          ? customers
+          : type === "staff"
+            ? staffList
+            : services;
+
+    if (!q) return list;
+
+    return list.filter((item: any) => {
+      if (type === "status") {
+        return String(item.label || "").toLowerCase().includes(q);
+      }
+      if (type === "vehicle") {
+        return (
+          String(item.name || "").toLowerCase().includes(q) ||
+          String(item.plateNumber || "").toLowerCase().includes(q) ||
+          String(item.brand || "").toLowerCase().includes(q) ||
+          String(item.model || "").toLowerCase().includes(q)
+        );
+      }
+      if (type === "service") {
+        return String(item.name || "").toLowerCase().includes(q);
+      }
+      return (
+        String(item.name || "").toLowerCase().includes(q) ||
+        String(item.email || "").toLowerCase().includes(q) ||
+        String(item.phone || "").toLowerCase().includes(q)
+      );
+    });
+  };
+
+  const optionLabel = (type: PickerType, item: any) => {
+    if (type === "status") return item.label;
+    if (type === "vehicle") return `${item.name} - ${item.plateNumber}`;
+    if (type === "service")
+      return `${item.name} ($${Number(item.price || 0).toFixed(2)})`;
+    if (type === "customer")
+      return `${item.name}${item.email ? ` · ${item.email}` : ""}`;
+    return item.name;
   };
 
   const addService = () => {
@@ -113,35 +189,23 @@ export default function CreateOrder() {
     ]);
   };
 
-  const selectService = (index: number, service: Service) => {
+  const selectService = (index: number, service: any) => {
+    const price = Number(service.price || 0);
     setCartItems((prev) => {
       const next = [...prev];
       next[index] = {
         ...next[index],
         serviceId: service.id,
         service: service.name,
-        duration: service.duration,
-        price: service.price,
+        duration: Number(service.duration || 0),
+        price,
         quantity: 1,
-        subtotal: service.price,
+        subtotal: price,
         empty: false,
       };
       return next;
     });
-  };
-
-  const updateQuantity = (index: number, qty: number) => {
-    if (qty < 1) return;
-    setCartItems((prev) => {
-      const next = [...prev];
-      const item = next[index];
-      next[index] = {
-        ...item,
-        quantity: qty,
-        subtotal: item.price * qty,
-      };
-      return next;
-    });
+    closeDropdown();
   };
 
   const removeItem = (index: number) => {
@@ -159,56 +223,43 @@ export default function CreateOrder() {
 
   const handleSubmit = async () => {
     setError(null);
-    const validItems = cartItems.filter((i) => !i.empty && i.serviceId);
+    const validItems = cartItems.filter((i) => !i.empty && i.serviceId != null);
 
-    if (validItems.length === 0) {
-      setError("Please add at least one service.");
-      return;
-    }
     if (!form.vehicleId || !form.customerId || !form.staffId) {
       setError("Please fill Vehicle, Customer and Staff.");
+      return;
+    }
+    if (validItems.length === 0) {
+      setError("Please add at least one service.");
       return;
     }
 
     setLoading(true);
     try {
-      // await orderController.createOrder({ ... })
+      await orderController.createOrder({
+        vehicleId: Number(form.vehicleId),
+        customerId: Number(form.customerId),
+        staffId: Number(form.staffId),
+        status: form.status,
+        note: form.note,
+        items: validItems.map((item) => ({
+          serviceId: Number(item.serviceId),
+          duration: Number(item.duration),
+          price: Number(item.price),
+          qty: Number(item.quantity),
+          subtotal: Number(item.subtotal),
+          amount: Number(item.subtotal),
+        })),
+      });
       setSuccess(true);
-      setTimeout(() => {
-        router.back();
-      }, 1200);
+      setTimeout(() => router.back(), 1000);
     } catch (err: any) {
-      setError(err?.message || "Failed to create order.");
+      setError(
+        err?.response?.data?.message || err?.message || "Failed to create order."
+      );
     } finally {
       setLoading(false);
     }
-  };
-
-  const openPicker = (
-    type: "vehicle" | "customer" | "staff" | "service" | "status",
-    index?: number
-  ) => {
-    setPicker({ visible: true, type, index });
-  };
-
-  const getSelectedLabel = (type: string, id: string) => {
-    if (!id) return null;
-    if (type === "vehicle") {
-      const v = options.vehicles.find((x) => String(x.id) === id);
-      return v ? `${v.name} - ${v.plateNumber}` : id;
-    }
-    if (type === "customer") {
-      const c = options.customers.find((x) => String(x.id) === id);
-      return c ? c.name : id;
-    }
-    if (type === "staff") {
-      const s = options.staff.find((x) => String(x.id) === id);
-      return s ? s.name : id;
-    }
-    if (type === "status") {
-      return STATUS_OPTIONS.find((s) => s.value === id)?.label || id;
-    }
-    return id;
   };
 
   if (initialLoading) {
@@ -228,92 +279,79 @@ export default function CreateOrder() {
         <View className="mb-5 flex-row items-center justify-between">
           <View>
             <Text className="text-2xl font-bold text-white">Create Order</Text>
-            <Text className="mt-1 text-sm text-slate-400">
-              Create a new order for the car wash service.
-            </Text>
+            <Text className="mt-1 text-sm text-slate-400">New car wash order</Text>
           </View>
-          <Pressable
-            onPress={() => router.back()}
-            className="flex-row items-center gap-1"
-          >
+          <Pressable onPress={() => router.back()} className="flex-row items-center gap-1">
             <MaterialIcons name="arrow-back" size={18} color="#94a3b8" />
             <Text className="text-sm text-slate-400">Back</Text>
           </Pressable>
         </View>
 
-        {success && (
-          <View className="mb-4 flex-row items-center gap-2 rounded-xl bg-emerald-500/20 p-4">
-            <MaterialIcons name="check-circle" size={22} color="#34d399" />
-            <Text className="text-emerald-300">Order created successfully!</Text>
-          </View>
-        )}
-
-        {error && (
-          <View className="mb-4 flex-row items-center gap-2 rounded-xl bg-red-500/20 p-4">
-            <MaterialIcons name="error-outline" size={22} color="#f87171" />
-            <Text className="flex-1 text-red-300">{error}</Text>
-          </View>
-        )}
+        {success && <Banner type="success" text="Order created successfully!" />}
+        {error && <Banner type="error" text={error} />}
 
         <View className="mb-4 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-          <Text className="mb-4 text-lg font-semibold text-white">
-            Order Details
-          </Text>
+          <Text className="mb-4 text-lg font-semibold text-white">Details</Text>
 
-          <Text className="mb-1.5 text-sm text-slate-400">Vehicle</Text>
-          <Pressable
-            onPress={() => openPicker("vehicle")}
-            className="mb-4 flex-row items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3"
-          >
-            <Text
-              className={
-                form.vehicleId ? "text-white" : "text-slate-500"
-              }
-            >
-              {getSelectedLabel("vehicle", form.vehicleId) || "Select vehicle"}
-            </Text>
-            <MaterialIcons name="keyboard-arrow-down" size={22} color="#64748b" />
-          </Pressable>
+          <SearchableSelect
+            label="Customer"
+            value={labelFor("customer", form.customerId)}
+            open={openDropdown === "customer"}
+            search={search}
+            onToggle={() => toggleDropdown("customer")}
+            onSearch={setSearch}
+            options={filteredOptions("customer")}
+            getLabel={(item) => optionLabel("customer", item)}
+            onSelect={(item) => {
+              setForm((p) => ({ ...p, customerId: String(item.id) }));
+              closeDropdown();
+            }}
+          />
 
-          <Text className="mb-1.5 text-sm text-slate-400">Customer</Text>
-          <Pressable
-            onPress={() => openPicker("customer")}
-            className="mb-4 flex-row items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3"
-          >
-            <Text
-              className={
-                form.customerId ? "text-white" : "text-slate-500"
-              }
-            >
-              {getSelectedLabel("customer", form.customerId) ||
-                "Select customer"}
-            </Text>
-            <MaterialIcons name="keyboard-arrow-down" size={22} color="#64748b" />
-          </Pressable>
+          <SearchableSelect
+            label="Vehicle"
+            value={labelFor("vehicle", form.vehicleId)}
+            open={openDropdown === "vehicle"}
+            search={search}
+            onToggle={() => toggleDropdown("vehicle")}
+            onSearch={setSearch}
+            options={filteredOptions("vehicle")}
+            getLabel={(item) => optionLabel("vehicle", item)}
+            onSelect={(item) => {
+              setForm((p) => ({ ...p, vehicleId: String(item.id) }));
+              closeDropdown();
+            }}
+          />
 
-          <Text className="mb-1.5 text-sm text-slate-400">Staff</Text>
-          <Pressable
-            onPress={() => openPicker("staff")}
-            className="mb-4 flex-row items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3"
-          >
-            <Text
-              className={form.staffId ? "text-white" : "text-slate-500"}
-            >
-              {getSelectedLabel("staff", form.staffId) || "Select staff"}
-            </Text>
-            <MaterialIcons name="keyboard-arrow-down" size={22} color="#64748b" />
-          </Pressable>
+          <SearchableSelect
+            label="Staff"
+            value={labelFor("staff", form.staffId)}
+            open={openDropdown === "staff"}
+            search={search}
+            onToggle={() => toggleDropdown("staff")}
+            onSearch={setSearch}
+            options={filteredOptions("staff")}
+            getLabel={(item) => optionLabel("staff", item)}
+            onSelect={(item) => {
+              setForm((p) => ({ ...p, staffId: String(item.id) }));
+              closeDropdown();
+            }}
+          />
 
-          <Text className="mb-1.5 text-sm text-slate-400">Status</Text>
-          <Pressable
-            onPress={() => openPicker("status")}
-            className="flex-row items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3"
-          >
-            <Text className="text-white">
-              {getSelectedLabel("status", form.status)}
-            </Text>
-            <MaterialIcons name="keyboard-arrow-down" size={22} color="#64748b" />
-          </Pressable>
+          <SearchableSelect
+            label="Status"
+            value={labelFor("status", form.status)}
+            open={openDropdown === "status"}
+            search={search}
+            onToggle={() => toggleDropdown("status")}
+            onSearch={setSearch}
+            options={filteredOptions("status")}
+            getLabel={(item) => optionLabel("status", item)}
+            onSelect={(item) => {
+              setForm((p) => ({ ...p, status: item.value }));
+              closeDropdown();
+            }}
+          />
         </View>
 
         <View className="mb-4 rounded-2xl border border-slate-800 bg-slate-900 p-4">
@@ -330,100 +368,73 @@ export default function CreateOrder() {
 
           {cartItems.length === 0 ? (
             <Text className="py-6 text-center text-sm text-slate-500">
-              No services added yet. Tap `Add to add a service.
+              No services yet. Tap Add.
             </Text>
           ) : (
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: 10 }}>
               {cartItems.map((item, index) => (
                 <View
                   key={item.id}
                   className="rounded-xl border border-slate-800 bg-slate-950 p-3"
                 >
                   {item.empty ? (
-                    <Pressable
-                      onPress={() => openPicker("service", index)}
-                      className="flex-row items-center justify-between rounded-lg border border-slate-700 px-3 py-2.5"
-                    >
-                      <Text className="text-slate-500">Select a service...</Text>
-                      <MaterialIcons
-                        name="keyboard-arrow-down"
-                        size={20}
-                        color="#64748b"
-                      />
-                    </Pressable>
+                    <SearchableSelect
+                      label=""
+                      value={null}
+                      placeholder="Search service..."
+                      open={
+                        openDropdown === "service" &&
+                        serviceDropdownIndex === index
+                      }
+                      search={search}
+                      onToggle={() => toggleServiceDropdown(index)}
+                      onSearch={setSearch}
+                      options={filteredOptions("service")}
+                      getLabel={(s) => optionLabel("service", s)}
+                      onSelect={(s) => selectService(index, s)}
+                    />
                   ) : (
-                    <>
-                      <View className="mb-2 flex-row items-center justify-between">
-                        <Text className="flex-1 text-base font-medium text-white">
+                    <View className="flex-row items-start justify-between">
+                      <View className="flex-1 pr-3">
+                        <Text className="font-medium text-white">
                           {item.service}
                         </Text>
-                        <Pressable onPress={() => removeItem(index)}>
-                          <MaterialIcons name="delete" size={20} color="#f87171" />
-                        </Pressable>
-                      </View>
-
-                      <View className="mb-2 flex-row justify-between">
-                        <Text className="text-sm text-slate-400">
+                        <Text className="mt-1 text-sm text-slate-400">
                           {item.duration} min · ${item.price.toFixed(2)}
                         </Text>
-                        <Text className="text-sm font-semibold text-white">
+                      </View>
+                      <View className="items-end gap-2">
+                        <Text className="font-semibold text-white">
                           ${item.subtotal.toFixed(2)}
                         </Text>
-                      </View>
-
-                      <View className="flex-row items-center gap-3">
-                        <Pressable
-                          onPress={() => updateQuantity(index, item.quantity - 1)}
-                          className="h-8 w-8 items-center justify-center rounded-lg bg-slate-800"
-                        >
-                          <MaterialIcons name="remove" size={18} color="#fff" />
-                        </Pressable>
-                        <Text className="w-8 text-center text-white">
-                          {item.quantity}
-                        </Text>
-                        <Pressable
-                          onPress={() => updateQuantity(index, item.quantity + 1)}
-                          className="h-8 w-8 items-center justify-center rounded-lg bg-slate-800"
-                        >
-                          <MaterialIcons name="add" size={18} color="#fff" />
+                        <Pressable onPress={() => removeItem(index)}>
+                          <MaterialIcons name="delete" size={18} color="#f87171" />
                         </Pressable>
                       </View>
-                    </>
+                    </View>
                   )}
                 </View>
               ))}
             </View>
           )}
 
-          <Text className="mb-1.5 mt-5 text-sm text-slate-400">
-            Notes (optional)
-          </Text>
+          <Text className="mb-1.5 mt-5 text-sm text-slate-400">Notes</Text>
           <TextInput
             className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white"
-            placeholder="Add any notes for this order..."
+            placeholder="Optional notes..."
             placeholderTextColor="#64748b"
             value={form.note}
-            onChangeText={(v) => updateField("note", v)}
-            multiline
+            onChangeText={(v) => setForm((p) => ({ ...p, note: v }))}
           />
 
           <View className="mt-5 flex-row justify-between border-t border-slate-800 pt-4">
-            <View className="items-center">
-              <Text className="text-xs text-slate-500">Items</Text>
-              <Text className="text-lg font-bold text-white">{totals.items}</Text>
-            </View>
-            <View className="items-center">
-              <Text className="text-xs text-slate-500">Duration</Text>
-              <Text className="text-lg font-bold text-white">
-                {totals.duration} min
-              </Text>
-            </View>
-            <View className="items-center">
-              <Text className="text-xs text-slate-500">Total</Text>
-              <Text className="text-lg font-bold text-teal-400">
-                ${totals.amount.toFixed(2)}
-              </Text>
-            </View>
+            <Stat label="Items" value={String(totals.items)} />
+            <Stat label="Duration" value={`${totals.duration} min`} />
+            <Stat
+              label="Total"
+              value={`$${totals.amount.toFixed(2)}`}
+              highlight
+            />
           </View>
         </View>
 
@@ -449,87 +460,138 @@ export default function CreateOrder() {
           </Pressable>
         </View>
       </ScrollView>
+    </View>
+  );
+}
 
-      <Modal
-        visible={picker.visible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPicker({ visible: false, type: null })}
+function SearchableSelect({
+  label,
+  value,
+  placeholder,
+  open,
+  search,
+  onToggle,
+  onSearch,
+  options,
+  getLabel,
+  onSelect,
+}: {
+  label?: string;
+  value: string | null;
+  placeholder?: string;
+  open: boolean;
+  search: string;
+  onToggle: () => void;
+  onSearch: (v: string) => void;
+  options: any[];
+  getLabel: (item: any) => string;
+  onSelect: (item: any) => void;
+}) {
+  return (
+    <View className="mb-3">
+      {!!label && (
+        <Text className="mb-1.5 text-sm text-slate-400">{label}</Text>
+      )}
+
+      <Pressable
+        onPress={onToggle}
+        className="flex-row items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3"
       >
-        <Pressable
-          className="flex-1 justify-end bg-black/60"
-          onPress={() => setPicker({ visible: false, type: null })}
-        >
-          <View className="max-h-[70%] rounded-t-3xl bg-slate-900 pb-8">
-            <View className="items-center py-3">
-              <View className="h-1 w-10 rounded-full bg-slate-700" />
-            </View>
-            <Text className="mb-3 px-5 text-lg font-semibold text-white">
-              Select{" "}
-              {picker.type === "vehicle"
-                ? "Vehicle"
-                : picker.type === "customer"
-                  ? "Customer"
-                  : picker.type === "staff"
-                    ? "Staff"
-                    : picker.type === "status"
-                      ? "Status"
-                      : "Service"}
-            </Text>
+        <Text className={value ? "flex-1 text-white" : "flex-1 text-slate-500"}>
+          {value || placeholder || `Search ${label?.toLowerCase() || ""}...`}
+        </Text>
+        <MaterialIcons
+          name={open ? "keyboard-arrow-up" : "keyboard-arrow-down"}
+          size={22}
+          color="#64748b"
+        />
+      </Pressable>
 
-            <FlatList
-              data={
-                picker.type === "status"
-                  ? STATUS_OPTIONS
-                  : picker.type === "vehicle"
-                    ? options.vehicles
-                    : picker.type === "customer"
-                      ? options.customers
-                      : picker.type === "staff"
-                        ? options.staff
-                        : options.services
-              }
-              keyExtractor={(item) => String(item.id || item.value)}
-              renderItem={({ item }) => {
-                const label =
-                  picker.type === "status"
-                    ? item.label
-                    : picker.type === "vehicle"
-                      ? `${item.name} - ${item.plateNumber}`
-                      : picker.type === "service"
-                        ? `${item.name} ($${item.price})`
-                        : item.name;
-
-                return (
-                  <Pressable
-                    onPress={() => {
-                      if (picker.type === "service" && picker.index !== undefined) {
-                        selectService(picker.index, item);
-                      } else if (picker.type === "status") {
-                        updateField("status", item.value);
-                      } else if (picker.type) {
-                        updateField(
-                          `${picker.type}Id`,
-                          String(item.id)
-                        );
-                      }
-                      setPicker({ visible: false, type: null });
-                    }}
-                    className="border-b border-slate-800 px-5 py-4"
-                  >
-                    <Text className="text-base text-white">{label}</Text>
-                  </Pressable>
-                );
-              }}
-              ListEmptyComponent={
-                <Text className="py-8 text-center text-slate-500">
-                  No options available
-                </Text>
-              }
+      {open && (
+        <View className="mt-1 overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
+          <View className="flex-row items-center border-b border-slate-800 px-3">
+            <MaterialIcons name="search" size={18} color="#94a3b8" />
+            <TextInput
+              className="flex-1 px-2 py-2.5 text-white"
+              placeholder="Type to search..."
+              placeholderTextColor="#64748b"
+              value={search}
+              onChangeText={onSearch}
+              autoFocus
             />
+            {search.length > 0 && (
+              <Pressable onPress={() => onSearch("")}>
+                <MaterialIcons name="close" size={16} color="#94a3b8" />
+              </Pressable>
+            )}
           </View>
-        </Pressable>
-      </Modal>
+
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: 180 }}
+          >
+            {options.length === 0 ? (
+              <Text className="px-4 py-3 text-sm text-slate-500">
+                No results
+              </Text>
+            ) : (
+              options.map((item, i) => (
+                <Pressable
+                  key={String(item.id ?? item.value ?? i)}
+                  onPress={() => onSelect(item)}
+                  className="border-b border-slate-800 px-4 py-3"
+                >
+                  <Text className="text-sm text-white">{getLabel(item)}</Text>
+                </Pressable>
+              ))
+            )}
+          </ScrollView>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
+  return (
+    <View className="items-center">
+      <Text className="text-xs text-slate-500">{label}</Text>
+      <Text
+        className={`text-lg font-bold ${
+          highlight ? "text-teal-400" : "text-white"
+        }`}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function Banner({ type, text }: { type: "success" | "error"; text: string }) {
+  const ok = type === "success";
+  return (
+    <View
+      className={`mb-4 flex-row items-center gap-2 rounded-xl p-3 ${
+        ok ? "bg-emerald-500/20" : "bg-red-500/20"
+      }`}
+    >
+      <MaterialIcons
+        name={ok ? "check-circle" : "error-outline"}
+        size={20}
+        color={ok ? "#34d399" : "#f87171"}
+      />
+      <Text className={`flex-1 text-sm ${ok ? "text-emerald-300" : "text-red-300"}`}>
+        {text}
+      </Text>
     </View>
   );
 }

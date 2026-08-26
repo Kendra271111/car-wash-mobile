@@ -39,6 +39,24 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="customers"
+        options={{
+          title: "Customers",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="people" size={size ?? 26} color={color} />
+          ),
+        }}
+      />
+      {/** <Tabs.Screen
+        name="vehicles"
+        options={{
+          title: "Vehicles",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="directions-car" size={size ?? 26} color={color} />
+          ),
+        }}
+      /> **/}
+      <Tabs.Screen
         name="orders"
         options={{
           title: "Orders",
@@ -53,24 +71,6 @@ export default function TabLayout() {
           title: "History",
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="history" size={size ?? 26} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="vehicles"
-        options={{
-          title: "Vehicles",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="directions-car" size={size ?? 26} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="customers"
-        options={{
-          title: "Customers",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="people" size={size ?? 26} color={color} />
           ),
         }}
       />

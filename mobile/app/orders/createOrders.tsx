@@ -83,6 +83,29 @@ export default function CreateOrder() {
     })();
   }, []);
 
+  const customerVehicles = useMemo(() => {
+    if (!form.customerId) return [];
+    return vehicles.filter((v) => {
+      const ownerId =
+        v.customerId ??
+        v.customer_id ??
+        v.customer?.id ??
+        v.ownerId ??
+        v.owner_id;
+      return String(ownerId) === String(form.customerId);
+    });
+  }, [vehicles, form.customerId]);
+
+  useEffect(() => {
+    if (!form.vehicleId) return;
+    const stillValid = customerVehicles.some(
+      (v) => String(v.id) === String(form.vehicleId)
+    );
+    if (!stillValid) {
+      setForm((p) => ({ ...p, vehicleId: "" }));
+    }
+  }, [form.customerId, form.vehicleId, customerVehicles]);
+
   const closeDropdown = () => {
     setOpenDropdown(null);
     setServiceDropdownIndex(null);
@@ -128,17 +151,17 @@ export default function CreateOrder() {
   };
 
   const filteredOptions = (type: PickerType) => {
-  const q = search.trim().toLowerCase();
-  const list =
-    type === "status"
-      ? STATUS_OPTIONS
-      : type === "vehicle"
-        ? vehicles
-        : type === "customer"
-          ? customers
-          : type === "staff"
-            ? staffList
-            : services;
+    const q = search.trim().toLowerCase();
+    const list =
+      type === "status"
+        ? STATUS_OPTIONS
+        : type === "vehicle"
+          ? customerVehicles
+          : type === "customer"
+            ? customers
+            : type === "staff"
+              ? staffList
+              : services;
 
     if (!q) return list;
 
@@ -281,7 +304,10 @@ export default function CreateOrder() {
             <Text className="text-2xl font-bold text-white">Create Order</Text>
             <Text className="mt-1 text-sm text-slate-400">New car wash order</Text>
           </View>
-          <Pressable onPress={() => router.back()} className="flex-row items-center gap-1">
+          <Pressable
+            onPress={() => router.back()}
+            className="flex-row items-center gap-1"
+          >
             <MaterialIcons name="arrow-back" size={18} color="#94a3b8" />
             <Text className="text-sm text-slate-400">Back</Text>
           </Pressable>
@@ -303,7 +329,11 @@ export default function CreateOrder() {
             options={filteredOptions("customer")}
             getLabel={(item) => optionLabel("customer", item)}
             onSelect={(item) => {
-              setForm((p) => ({ ...p, customerId: String(item.id) }));
+              setForm((p) => ({
+                ...p,
+                customerId: String(item.id),
+                vehicleId: "",
+              }));
               closeDropdown();
             }}
           />
@@ -313,7 +343,10 @@ export default function CreateOrder() {
             value={labelFor("vehicle", form.vehicleId)}
             open={openDropdown === "vehicle"}
             search={search}
-            onToggle={() => toggleDropdown("vehicle")}
+            onToggle={() => {
+              if (!form.customerId) return;
+              toggleDropdown("vehicle");
+            }}
             onSearch={setSearch}
             options={filteredOptions("vehicle")}
             getLabel={(item) => optionLabel("vehicle", item)}
@@ -321,6 +354,14 @@ export default function CreateOrder() {
               setForm((p) => ({ ...p, vehicleId: String(item.id) }));
               closeDropdown();
             }}
+            placeholder={
+              !form.customerId
+                ? "Select a customer first"
+                : customerVehicles.length === 0
+                  ? "No vehicles for this customer"
+                  : undefined
+            }
+            disabled={!form.customerId}
           />
 
           <SearchableSelect
@@ -475,6 +516,7 @@ function SearchableSelect({
   options,
   getLabel,
   onSelect,
+  disabled,
 }: {
   label?: string;
   value: string | null;
@@ -486,6 +528,7 @@ function SearchableSelect({
   options: any[];
   getLabel: (item: any) => string;
   onSelect: (item: any) => void;
+  disabled?: boolean;
 }) {
   return (
     <View className="mb-3">
@@ -494,11 +537,15 @@ function SearchableSelect({
       )}
 
       <Pressable
-        onPress={onToggle}
-        className="flex-row items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3"
+        onPress={disabled ? undefined : onToggle}
+        className={`flex-row items-center justify-between rounded-xl border border-slate-700 px-4 py-3 ${
+          disabled ? "bg-slate-900 opacity-60" : "bg-slate-950"
+        }`}
       >
         <Text className={value ? "flex-1 text-white" : "flex-1 text-slate-500"}>
-          {value || placeholder || `Search ${label?.toLowerCase() || ""}...`}
+          {value ||
+            placeholder ||
+            `Search ${label?.toLowerCase() || ""}...`}
         </Text>
         <MaterialIcons
           name={open ? "keyboard-arrow-up" : "keyboard-arrow-down"}
@@ -507,7 +554,7 @@ function SearchableSelect({
         />
       </Pressable>
 
-      {open && (
+      {open && !disabled && (
         <View className="mt-1 overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
           <View className="flex-row items-center border-b border-slate-800 px-3">
             <MaterialIcons name="search" size={18} color="#94a3b8" />
@@ -589,7 +636,9 @@ function Banner({ type, text }: { type: "success" | "error"; text: string }) {
         size={20}
         color={ok ? "#34d399" : "#f87171"}
       />
-      <Text className={`flex-1 text-sm ${ok ? "text-emerald-300" : "text-red-300"}`}>
+      <Text
+        className={`flex-1 text-sm ${ok ? "text-emerald-300" : "text-red-300"}`}
+      >
         {text}
       </Text>
     </View>

@@ -179,7 +179,21 @@ export default function EditCustomer() {
       // create / update vehicles
       await Promise.all(
         vehicles.map(async (v) => {
-          // code vehicle kau...
+        const vehicleData = {
+            name: v.name.trim(),
+            plateNumber: v.plateNumber.trim(),
+            brand: v.brand.trim(),
+            model: v.model.trim(),
+            customerId: Number(id),
+          };
+
+          if (v.isNew) {
+            // CREATE new vehicle
+            await vehicleController.createVehicle(vehicleData);
+          } else if (v.id) {
+            // UPDATE existing vehicle
+            await vehicleController.updateVehicle(v.id, vehicleData);
+          }
         })
       );
 

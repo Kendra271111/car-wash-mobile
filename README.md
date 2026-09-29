@@ -12,7 +12,7 @@ Built with **Expo (React Native)** + a **Node.js / Prisma** backend.
 - **Orders** — list, search, filter by status, create new orders
 - **Create Order** — pick customer → only their vehicles, staff, services, notes
 - **History** — past orders with filters and search
-- **Profile** — account / settings tab
+- **Profile** — account tab
 - **Vehicles linked to customers** — vehicle dropdown only shows cars owned by the selected customer
 - Dark UI with NativeWind (Tailwind for React Native)
 

@@ -175,7 +175,6 @@ export default function EditCustomer() {
           vehicleController.deleteVehicle(vehicleId)
         )
       );
-
       // create / update vehicles
       await Promise.all(
         vehicles.map(async (v) => {
